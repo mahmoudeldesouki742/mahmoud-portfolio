@@ -6,6 +6,23 @@ const TAU = Math.PI * 2;
 const rnd = (s: number) => (Math.sin(s * 127.1) * 43758.5453) % 1; // stable noise, -1..1
 const make = (f: (i: number, t: number) => P) => Array.from({ length: N }, (_, i) => f(i, i / N));
 
+// half the points form the neurons, the rest trace the connections between layers
+function network(): P[] {
+  const nodes = [4, 6, 6, 3].flatMap((n, l) =>
+    Array.from({ length: n }, (_, j) => ({ l, p: [(l - 1.5) * 150, (j - (n - 1) / 2) * 85, rnd(l * 9 + j + 1) * 90] as P }))
+  );
+  const edges = nodes.flatMap((a) => nodes.filter((b) => b.l === a.l + 1).map((b) => [a.p, b.p]));
+  return make((i) => {
+    if (i % 2 === 0) {
+      const [x, y, z] = nodes[(i / 2) % nodes.length].p;
+      return [x + rnd(i) * 11, y + rnd(i + 1) * 11, z + rnd(i + 2) * 11];
+    }
+    const [a, b] = edges[((i - 1) / 2) % edges.length];
+    const t = Math.abs(rnd(i + 3));
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  });
+}
+
 // "MED" sampled from real letters
 function letters(): P[] {
   const c = document.createElement("canvas");
@@ -31,11 +48,8 @@ export default function ParticleField() {
     const c = ref.current!, ctx = c.getContext("2d")!;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const shapes: Record<string, P[]> = {
-      // a sphere of connected points
-      home: make((i, t) => {
-        const y = 1 - 2 * t, r = Math.sqrt(1 - y * y), a = i * 2.39996;
-        return [Math.cos(a) * r * 230, y * 230, Math.sin(a) * r * 230];
-      }),
+      // a layered neural network
+      home: network(),
       // a torus
       about: make((i, t) => {
         const a = t * TAU, b = i * 2.39996, r = 180 + Math.cos(b) * 70;
@@ -73,14 +87,14 @@ export default function ParticleField() {
 
       let id = "home";
       document.querySelectorAll("section[id]").forEach((s) => {
-        if (s.getBoundingClientRect().top < h * 0.5) id = s.id;
+      if (s.getBoundingClientRect().top < h * 0.5) id = s.id;
       });
       const target = shapes[id] ?? shapes.home;
       const wide = w > 1024;
       const cx = wide && id !== "contact" ? w * 0.72 : w / 2;
       const cy = id === "contact" ? h * 0.72 : h / 2;
       const scale = Math.min(w, h) / (id === "contact" ? 720 : 660);
-      const ry = id === "contact" ? Math.sin(time / 2000) * 0.25 : time / 5000;
+      const ry = id === "contact" || id === "home" ? Math.sin(time / 2000) * 0.3 : time / 5000;
       const strong = id === "contact" || (wide && (id === "home" || id === "about"));
       const css = getComputedStyle(document.documentElement);
       const accent = css.getPropertyValue("--color-accent"), ink = css.getPropertyValue("--color-ink");

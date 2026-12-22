@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react";
+﻿import { useEffect, useRef } from "react";
 
 type P = [number, number, number];
-const N = 1800;
+const N = 5000;
 const TAU = Math.PI * 2;
 const rnd = (s: number) => (Math.sin(s * 127.1) * 43758.5453) % 1; // stable noise, -1..1
 const make = (f: (i: number, t: number) => P) => Array.from({ length: N }, (_, i) => f(i, i / N));

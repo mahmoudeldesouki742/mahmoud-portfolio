@@ -1,0 +1,20 @@
+@import "tailwindcss";
+@import "lenis/dist/lenis.css";
+
+@theme {
+  --color-paper: #0F1623;
+  --color-surface: #172032;
+  --color-accent: #6EA8FE;
+  --color-ink: #EDF0F5;
+  --font-display: "Inter", sans-serif;
+  --font-sans: "Inter", sans-serif;
+}
+
+body { @apply bg-paper text-ink font-sans antialiased; }
+section { @apply px-6 py-24 md:px-16 md:py-36; }
+h1, h2, h3 { @apply font-display tracking-tight; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
+
+:root { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; --color-paper: #FFFFFF; --color-surface: #F2F4F8; --color-ink: #141B28; --color-accent: #2456C7; }
+body { transition: background-color .3s, color .3s; }

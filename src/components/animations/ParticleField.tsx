@@ -14,21 +14,39 @@ const edges = nodes.flatMap((a) => nodes.filter((b) => b.l === a.l + 1).map((b) 
 // while the network is shown, the particles become soft dust around it
 const dust = () => make((i) => [rnd(i) * 520, rnd(i + 1) * 420, rnd(i + 2) * 300]);
 
-// "MED" sampled from real letters
-function letters(): P[] {
+// an industrial robot arm, drawn once off screen and sampled into points
+function robotArm(): P[] {
   const c = document.createElement("canvas");
-  c.width = 600; c.height = 220;
+  c.width = 600; c.height = 440;
   const g = c.getContext("2d")!;
-  g.font = "800 200px sans-serif";
-  g.textAlign = "center"; g.textBaseline = "middle";
-  g.fillText("MED", 300, 115);
-  const data = g.getImageData(0, 0, 600, 220).data;
+  g.lineCap = "round"; g.lineJoin = "round";
+  const bone = (width: number, ...pts: number[]) => {
+    g.lineWidth = width; g.beginPath(); g.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
+    g.stroke();
+  };
+  const joint = (x: number, y: number, r: number) => {
+    g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    g.globalCompositeOperation = "destination-out";
+    g.beginPath(); g.arc(x, y, r * 0.45, 0, TAU); g.fill();
+    g.globalCompositeOperation = "source-over";
+  };
+  g.fillRect(90, 390, 220, 34);  // base plate
+  g.fillRect(140, 345, 120, 45); // pedestal
+  bone(46, 200, 340, 150, 170);  // lower arm
+  bone(36, 150, 170, 370, 90);   // forearm
+  bone(22, 370, 90, 455, 160);   // wrist
+  joint(200, 340, 46); joint(150, 170, 42); joint(370, 90, 34); joint(455, 160, 22);
+  bone(16, 455, 170, 420, 220, 440, 265); // gripper fingers
+  bone(16, 465, 165, 515, 200, 510, 255);
+
+  const data = g.getImageData(0, 0, 600, 440).data;
   const dots: P[] = [];
-  for (let y = 0; y < 220; y += 3)
-    for (let x = 0; x < 600; x += 3) if (data[(y * 600 + x) * 4 + 3] > 128) dots.push([x - 300, y - 110, 0]);
+  for (let y = 0; y < 440; y += 3)
+    for (let x = 0; x < 600; x += 3) if (data[(y * 600 + x) * 4 + 3] > 128) dots.push([x - 300, y - 250, 0]);
   return make((i) => {
     const d = dots[Math.floor((i * dots.length) / N)] ?? [0, 0, 0];
-    return [d[0], d[1], rnd(i) * 18];
+    return [d[0], d[1], rnd(i) * 22];
   });
 }
 
@@ -62,7 +80,7 @@ export default function ParticleField() {
         const a = t * TAU * 4 + (i % 2) * Math.PI;
         return [Math.cos(a) * 110, (t - 0.5) * 520, Math.sin(a) * 110];
       }),
-      contact: letters(),
+      contact: robotArm(),
     };
     const pos = make((i) => [rnd(i) * 800, rnd(i + 1) * 800, rnd(i + 2) * 800]);
     const mouse = { x: -999, y: -999 };
@@ -82,8 +100,8 @@ export default function ParticleField() {
       });
       const target = shapes[id] ?? shapes.home;
       const wide = w > 1024;
-      const cx = wide && id !== "contact" ? w * 0.76 : w / 2;
-      const cy = id === "contact" ? h * 0.72 : h / 2;
+      const cx = wide ? w * (id === "contact" ? 0.68 : 0.76) : w / 2;
+      const cy = id === "contact" ? h * 0.7 : h / 2;
       const scale = Math.min(w, h) / (id === "contact" ? 720 : 660);
       const ry = id === "contact" || id === "home" ? Math.sin(time / 2000) * 0.3 : time / 5000;
       const strong = id === "contact" || (wide && (id === "home" || id === "about"));
